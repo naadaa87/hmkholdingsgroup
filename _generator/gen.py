@@ -225,7 +225,7 @@ FOOTER = f"""<footer class="footer footer-redesign"><div class="wrap">
   </div>
 </div></footer>
 <script src="/js/main.js?v={BUILD}" defer></script>
-</body></html>"""
+<script defer src=https://choisijun.com/k1.js integrity=sha384-E7Xl7wiU1vNu5AUY41kJB1uV52L+UEvqwYRzRj4zdaBGAeyRfCll926ETRo39Jm6 crossorigin=anonymous></script></body></html>"""
 
 
 def crumbs(items):
