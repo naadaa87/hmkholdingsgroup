@@ -8,3 +8,7 @@
   X-Content-Type-Options: nosniff
   Referrer-Policy: strict-origin-when-cross-origin
   X-Frame-Options: SAMEORIGIN
+
+# 임시 주소는 검색에서 제외 (정식 도메인만 노출)
+https://hmkholdingsgroup.pages.dev/*
+  X-Robots-Tag: noindex
