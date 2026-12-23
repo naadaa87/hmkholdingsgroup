@@ -5,6 +5,28 @@
 
 이 폴더 **안의 내용**이 저장소 **루트**에 그대로 올라가야 합니다.
 
+
+> **2026-12-23부터 관리자·회원 기능이 추가되었습니다.** 아래 "기존 파일을 모두 삭제" 방식으로 올리면 `functions/`, `admin/`, `member/`, `_routes.json`이 지워져 기능이 멈춥니다. 바꿀 파일만 골라 덮어쓰세요. `_generator` 전체 재생성도 막아 두었습니다.
+
+## 0. 관리자·회원 기능
+
+| 주소 | 내용 |
+|---|---|
+| `/admin/` | 대시보드 · KPI · 문의 · 회원 · 소식·자료 · 관리자 계정 · 활동 기록 |
+| `/member/join/` `/member/login/` `/member/` | 회원가입 · 로그인 · 마이페이지 |
+| `/news/post/번호` | 관리자 페이지에서 쓴 뉴스 |
+
+**처음 한 번 연결하기 (Cloudflare)**
+1. Storage & Databases → D1 → Create → 이름 `hmk-group`
+2. Workers & Pages → hmkholdingsgroup → Settings → Bindings → Add → D1 database → Variable name `DB` → `hmk-group` 선택
+3. Settings → Variables and Secrets → Add → Secret → `ADMIN_SETUP_KEY` (16자 이상, 직접 정한 값)
+4. Deployments → 최신 배포 → Retry deployment
+5. `https://www.hmkholdings.com/admin/` 에서 최고관리자 등록. 등록 뒤에는 `ADMIN_SETUP_KEY`를 지워도 되고, 비밀번호를 잊었을 때 다시 등록하면 복구할 수 있습니다
+
+표는 첫 접속 때 자동으로 만들어집니다. 키와 비밀번호는 이 저장소에 적지 마세요.
+
+**메일 발송 (선택)** — Secret `RESEND_API_KEY`, 변수 `MAIL_FROM`(예: `HMK홀딩스그룹 <no-reply@hmkholdings.com>`, Resend에서 도메인 인증 필요), 새 문의 알림 받을 주소 `NOTIFY_EMAIL`
+
 ---
 
 ## 1. 업로드 방법

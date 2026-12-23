@@ -2,6 +2,7 @@
 User-agent: *
 Allow: /
 Disallow: /_generator/
+Disallow: /api/
 
 # 검색엔진과 AI 검색
 User-agent: OAI-SearchBot
@@ -17,5 +18,7 @@ User-agent: Googlebot
 User-agent: Applebot
 Allow: /
 Disallow: /_generator/
+Disallow: /api/
 
 Sitemap: https://www.hmkholdings.com/sitemap.xml
+Sitemap: https://www.hmkholdings.com/sitemap-posts.xml

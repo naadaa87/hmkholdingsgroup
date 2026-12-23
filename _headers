@@ -12,3 +12,13 @@
 # 임시 주소는 검색에서 제외 (정식 도메인만 노출)
 https://hmkholdingsgroup.pages.dev/*
   X-Robots-Tag: noindex
+
+# 회원·관리자 화면: 저장 금지, 검색 제외, 외부 스크립트 차단
+/member/*
+  Cache-Control: no-store
+  X-Robots-Tag: noindex
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+/admin/*
+  Cache-Control: no-store
+  X-Robots-Tag: noindex
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; font-src 'self' https://cdn.jsdelivr.net; img-src 'self' data:; base-uri 'none'; form-action 'self'; frame-ancestors 'none'

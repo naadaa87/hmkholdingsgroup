@@ -36,6 +36,7 @@
         if (index === -1) savedAssets.push(key); else savedAssets.splice(index, 1);
         button.setAttribute("aria-pressed", String(savedAssets.indexOf(key) !== -1));
         try { localStorage.setItem("hmk-saved-assets", JSON.stringify(savedAssets)); } catch (e) {}
+        try { if (localStorage.getItem("hmk-auth") === "1") fetch("/api/me/saved", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ saved: savedAssets }) }).catch(function () {}); } catch (e) {}
       });
     });
     if (window.matchMedia("(max-width: 800px)").matches) selectAsset(0, false);
@@ -124,10 +125,39 @@
   });
 
 
+  /* 로그인 상태에 따른 상단 링크 */
+  var signedIn = false; try { signedIn = localStorage.getItem("hmk-auth") === "1"; } catch (e) {}
+  if (signedIn) {
+    Array.prototype.forEach.call(d.querySelectorAll("[data-auth-link]"), function (a) { a.textContent = "마이페이지"; a.href = "/member/"; });
+    Array.prototype.forEach.call(d.querySelectorAll("[data-auth-join]"), function (a) { a.hidden = true; });
+  }
+
+  /* 첫 유입 경로 기억 + 방문 집계 */
+  var landing = function () { try { return JSON.parse(sessionStorage.getItem("hmk-src") || "{}"); } catch (e) { return {}; } };
+  try { if (!sessionStorage.getItem("hmk-src")) sessionStorage.setItem("hmk-src", JSON.stringify({ r: d.referrer.split("?")[0], u: new URLSearchParams(location.search).get("utm_source") || "" })); } catch (e) {}
+  if (!/^\/(admin|member)\//.test(location.pathname) && !navigator.webdriver && window.fetch) {
+    var src = landing();
+    fetch("/api/t", { method: "POST", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p: location.pathname, r: src.r, u: src.u }) }).catch(function () {});
+  }
+
+  /* 관리자 페이지에서 등록한 소식을 뉴스 목록에 추가 */
+  var newsBox = d.getElementById("news-list");
+  if (newsBox && window.fetch) fetch("/api/news").then(function (r) { return r.ok ? r.json() : { items: [] }; }).then(function (j) {
+    var cur = d.querySelector(".news-filter .chip.on"), cat = cur ? cur.getAttribute("data-cat") : "all";
+    var old = Array.prototype.slice.call(newsBox.children);
+    (j.items || []).forEach(function (n) {
+      var mk = function (t, c, x) { var e = d.createElement(t); e.className = c; if (x) e.textContent = x; return e; };
+      var a = mk("article", "post-card"), m = mk("div", "post-meta"), h = mk("h3", ""), l = mk("a", "", n.title), date = n.date.replace(/-/g, ".");
+      a.setAttribute("data-cat", n.category); m.append(mk("span", "post-cat", n.category), mk("span", "post-date", date));
+      l.href = "/news/post/" + n.id; l.style.color = "inherit"; h.append(l); a.append(m, h, mk("p", "", n.summary)); a.hidden = !(cat === "all" || cat === n.category);
+      var next = old.filter(function (o) { var t = o.querySelector(".post-date"); return t && t.textContent <= date; })[0];
+      newsBox.insertBefore(a, next || null);
+    });
+  }).catch(function () {});
+
   /* 뉴스 분류 필터 */
   var nf = d.querySelector(".news-filter");
   if (nf) {
-    var cards = d.querySelectorAll("#news-list .post-card");
     Array.prototype.forEach.call(nf.querySelectorAll(".chip"), function (btn) {
       btn.addEventListener("click", function () {
         var cat = btn.getAttribute("data-cat");
@@ -136,7 +166,7 @@
           b.classList.toggle("on", on);
           b.setAttribute("aria-pressed", on ? "true" : "false");
         });
-        Array.prototype.forEach.call(cards, function (c) {
+        Array.prototype.forEach.call(d.querySelectorAll("#news-list .post-card"), function (c) {
           c.hidden = !(cat === "all" || c.getAttribute("data-cat") === cat);
         });
       });
@@ -183,11 +213,29 @@
         });
       }
       lines.push("", "[문의 내용]", body);
-      window.location.href = "mailto:hmkholdings@hmkholdings.com?subject=" +
-        encodeURIComponent("[홈페이지 문의] " + label + " - " + name) +
-        "&body=" + encodeURIComponent(lines.join("\n"));
-      msg.textContent = "메일 작성창이 열립니다. 전송까지 완료해 주세요.";
-      msg.className = "form-msg ok";
+      var byMail = function () {
+        window.location.href = "mailto:hmkholdings@hmkholdings.com?subject=" +
+          encodeURIComponent("[홈페이지 문의] " + label + " - " + name) +
+          "&body=" + encodeURIComponent(lines.join("\n"));
+        msg.textContent = "접수 서버에 연결되지 않아 메일 작성창을 열었습니다. 메일을 전송하시면 접수됩니다.";
+        msg.className = "form-msg ok";
+      };
+      var fields = {};
+      if (g) Array.prototype.forEach.call(g.querySelectorAll("input,select"), function (el) { if (el.value) fields[el.getAttribute("data-label")] = el.value; });
+      var btn = form.querySelector("button[type=submit]"), first = landing();
+      if (btn.disabled) return;
+      btn.disabled = true; msg.textContent = "접수하고 있습니다."; msg.className = "form-msg ok";
+      fetch("/api/contact", { method: "POST", credentials: "same-origin", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ type: checked.value, name: name, phone: phone, email: email, body: body, fields: fields, agree: true, website: d.getElementById("f-web").value, ref: first.r, utm: first.u }) })
+        .then(function (r) {
+          var isJson = (r.headers.get("Content-Type") || "").indexOf("json") > -1;
+          if (!isJson || r.status >= 500) { byMail(); return; }
+          return r.json().then(function (j) {
+            if (!r.ok) { msg.textContent = j.error; msg.className = "form-msg err"; return; }
+            form.reset(); sync();
+            msg.textContent = "접수되었습니다" + (j.id ? " (접수번호 " + j.id + ")" : "") + ". 영업일 기준 2일 안에 회신드리겠습니다."; msg.className = "form-msg ok";
+          });
+        }).catch(byMail).then(function () { btn.disabled = false; });
     });
   }
 })();

@@ -248,6 +248,9 @@ def page_hero(m):
 
 
 def build(pages):
+    # 2026-12-23 이후 사이트에는 functions/·admin/·member/ 등 생성기 밖의 파일이 있다. 여기에 덮어쓰면 모두 지워지므로 막는다.
+    if os.path.isdir(os.path.join(OUT, "functions")):
+        raise SystemExit("중단: 이 폴더에는 관리자·회원 기능이 있어 전체 재생성을 할 수 없습니다. HTML을 직접 고치거나 HMK_OUT으로 다른 폴더를 지정하세요.")
     if os.path.isdir(OUT):
         for n in os.listdir(OUT):
             p = os.path.join(OUT, n)
